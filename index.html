@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PromptForge AI — Cinema Studio Prompt Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080c14;
+  --bg2: #0e1420;
+  --bg3: #141c2e;
+  --bg4: #1a2238;
+  --border: rgba(99,132,255,0.15);
+  --border2: rgba(99,132,255,0.3);
+  --text: #e8eaf0;
+  --text2: #8a93b0;
+  --text3: #4a5570;
+  --accent: #6384ff;
+  --accent2: #9b6bff;
+  --accent3: #ff6b9b;
+  --gold: #ffb740;
+  --teal: #40ddb8;
+  --green: #50e980;
+  --red: #ff5a5a;
+  --radius: 10px;
+  --radius2: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(99,132,255,0.12) 0%, transparent 70%),
+              radial-gradient(ellipse 40% 40% at 90% 80%, rgba(155,107,255,0.08) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+.container { max-width: 1200px; margin: 0 auto; padding: 24px 20px; position: relative; z-index: 1; }
+
+/* Header */
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon { width: 38px; height: 38px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.logo-text { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+.logo-text span { color: var(--accent); }
+.header-badge { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text3); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; }
+
+/* API Key Bar */
+.api-bar { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); padding: 14px 18px; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; }
+.api-bar label { font-size: 12px; color: var(--text2); white-space: nowrap; font-family: 'Space Mono', monospace; }
+.api-bar input { flex: 1; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-family: 'Space Mono', monospace; font-size: 12px; outline: none; }
+.api-bar input:focus { border-color: var(--accent); }
+.btn-sm { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+.btn-sm:hover { opacity: 0.85; }
+.api-status { width: 8px; height: 8px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+.api-status.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+/* Section Title */
+.section-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Upload Zones */
+.upload-zone { border: 2px dashed var(--border2); border-radius: var(--radius2); padding: 32px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.2s; background: var(--bg2); position: relative; overflow: hidden; }
+.upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: rgba(99,132,255,0.06); }
+.upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload-icon { font-size: 28px; }
+.upload-title { font-size: 14px; font-weight: 600; }
+.upload-sub { font-size: 12px; color: var(--text2); }
+.upload-preview { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; border-radius: calc(var(--radius2) - 2px); }
+.upload-clear { position: absolute; top: 8px; right: 8px; background: rgba(255,90,90,0.9); color: #fff; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; font-size: 14px; display: none; z-index: 2; align-items: center; justify-content: center; }
+
+/* Main upload */
+.main-upload { margin-bottom: 8px; }
+.main-upload .upload-zone { min-height: 140px; }
+.auto-prompt-result { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; font-size: 13px; color: var(--teal); font-family: 'Space Mono', monospace; line-height: 1.6; min-height: 52px; display: none; margin-top: 8px; }
+.auto-prompt-result.visible { display: block; }
+
+/* 3 ref slots */
+.ref-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+.ref-slot { }
+.ref-slot .upload-zone { min-height: 110px; }
+.ref-slot-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+.ref-slot:nth-child(1) .ref-slot-label { color: var(--teal); }
+.ref-slot:nth-child(2) .ref-slot-label { color: var(--gold); }
+.ref-slot:nth-child(3) .ref-slot-label { color: var(--accent3); }
+
+/* Dropdowns Grid */
+.camera-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+.field-group { display: flex; flex-direction: column; gap: 5px; }
+.field-label { font-size: 11px; color: var(--text2); font-weight: 600; letter-spacing: 0.5px; }
+select, input[type=text] {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  outline: none;
+  width: 100%;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238a93b0' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+select:focus, input[type=text]:focus { border-color: var(--accent); }
+select option { background: var(--bg3); }
+
+/* Aspect Ratio Pills */
+.aspect-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.aspect-pill { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); font-size: 12px; font-family: 'Space Mono', monospace; cursor: pointer; transition: all 0.2s; color: var(--text2); }
+.aspect-pill:hover { border-color: var(--accent); color: var(--accent); }
+.aspect-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Two-col grid */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+.five-col { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 24px; }
+
+/* Generated Prompt Box */
+.prompt-box { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius2); overflow: hidden; margin-bottom: 16px; }
+.prompt-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.prompt-header-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.prompt-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.7)} }
+.prompt-char { font-size: 11px; color: var(--text3); font-family: 'Space Mono', monospace; }
+.prompt-textarea { width: 100%; background: transparent; border: none; color: var(--teal); font-family: 'Space Mono', monospace; font-size: 13px; line-height: 1.7; padding: 16px; resize: none; min-height: 100px; outline: none; }
+
+/* Action Buttons */
+.action-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.btn-action { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; border: none; transition: all 0.2s; }
+.btn-action:hover { transform: translateY(-1px); }
+.btn-enhance { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+.btn-json { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); }
+.btn-copy { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); }
+.btn-clear { background: var(--bg3); border: 1px solid rgba(255,90,90,0.3); color: var(--red); }
+
+/* JSON Output */
+.json-box { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); overflow: hidden; margin-bottom: 24px; display: none; }
+.json-box.visible { display: block; }
+.json-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--green); font-family: 'Space Mono', monospace; }
+.json-content { padding: 14px 16px; font-family: 'Space Mono', monospace; font-size: 12px; color: var(--text2); line-height: 1.8; white-space: pre; overflow-x: auto; }
+.json-key { color: var(--accent); }
+.json-val { color: var(--gold); }
+
+/* Structure Flow */
+.flow-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 14px 18px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); margin-bottom: 24px; }
+.flow-item { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+.flow-arrow { color: var(--text3); font-size: 14px; }
+.fi-1 { background: rgba(99,132,255,0.2); color: #6384ff; }
+.fi-2 { background: rgba(255,107,155,0.2); color: #ff6b9b; }
+.fi-3 { background: rgba(155,107,255,0.2); color: #9b6bff; }
+.fi-4 { background: rgba(64,221,184,0.2); color: #40ddb8; }
+.fi-5 { background: rgba(255,183,64,0.2); color: #ffb740; }
+.fi-6 { background: rgba(255,255,255,0.12); color: var(--text); }
+.fi-7 { background: rgba(80,233,128,0.2); color: #50e980; }
+
+/* Loading spinner */
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Notification */
+.notif { position: fixed; bottom: 24px; right: 24px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); padding: 12px 18px; font-size: 13px; transform: translateY(80px); opacity: 0; transition: all 0.3s; z-index: 100; }
+.notif.show { transform: translateY(0); opacity: 1; }
+
+/* Thinking indicator */
+.thinking { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--accent); font-family: 'Space Mono', monospace; }
+
+.describe-box { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius2); overflow: hidden; margin-bottom: 24px; }
+.describe-header { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.describe-icon { font-size: 22px; flex-shrink: 0; }
+.describe-title { font-size: 14px; font-weight: 700; }
+.describe-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.btn-merge { margin-left: auto; background: linear-gradient(135deg, var(--teal), var(--accent)); color: #fff; border: none; border-radius: 10px; padding: 10px 18px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.2s; white-space: nowrap; }
+.btn-merge:hover { opacity: 0.85; transform: translateY(-1px); }
+.btn-merge:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.describe-textarea { width: 100%; background: transparent; border: none; color: var(--text); font-family: 'Syne', sans-serif; font-size: 14px; line-height: 1.7; padding: 16px 18px; resize: vertical; min-height: 110px; outline: none; }
+.describe-textarea::placeholder { color: var(--text3); }
+.describe-footer { display: flex; align-items: center; justify-content: space-between; padding: 8px 18px; border-top: 1px solid var(--border); }
+.desc-count { font-size: 11px; font-family: 'Space Mono', monospace; color: var(--text3); }
+.desc-clear-btn { background: none; border: none; color: var(--text3); font-size: 12px; cursor: pointer; font-family: 'Syne', sans-serif; padding: 2px 8px; border-radius: 6px; transition: color 0.2s; }
+.desc-clear-btn:hover { color: var(--red); }
+
+/* Generate Image Box */
+.gen-image-box { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius2); overflow: hidden; margin-bottom: 24px; }
+.gen-image-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 12px; }
+.gen-image-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.gen-image-sub { font-size: 12px; color: var(--text2); }
+.gen-image-sub strong { color: var(--teal); }
+.gen-image-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.btn-generate { background: linear-gradient(135deg, #ff6b9b, #9b6bff); color: #fff; border: none; border-radius: 12px; padding: 12px 24px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; cursor: pointer; transition: opacity 0.2s, transform 0.2s; letter-spacing: 0.3px; }
+.btn-generate:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-generate:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.gen-status { padding: 0 18px; min-height: 0; transition: all 0.3s; font-size: 13px; color: var(--text2); font-family: 'Space Mono', monospace; }
+.gen-status.active { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.gen-image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 16px 18px; }
+.gen-image-grid:empty { padding: 0; }
+.gen-img-card { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius2); overflow: hidden; position: relative; group; }
+.gen-img-card img { width: 100%; display: block; border-radius: var(--radius2); }
+.gen-img-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 10px 12px; background: linear-gradient(transparent, rgba(8,12,20,0.92)); display: flex; gap: 8px; opacity: 0; transition: opacity 0.2s; border-radius: 0 0 var(--radius2) var(--radius2); }
+.gen-img-card:hover .gen-img-overlay { opacity: 1; }
+.gen-img-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: 'Syne', sans-serif; font-weight: 600; transition: background 0.2s; }
+.gen-img-btn:hover { background: rgba(255,255,255,0.22); }
+.gen-img-loading { display: flex; align-items: center; justify-content: center; min-height: 260px; background: var(--bg3); border-radius: var(--radius2); border: 1px dashed var(--border); }
+.gen-img-loading-inner { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text3); font-size: 13px; }
+.gen-spinner-lg { width: 32px; height: 32px; border: 3px solid rgba(155,107,255,0.2); border-top-color: #9b6bff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+
+@media (max-width: 768px) {
+  .camera-grid { grid-template-columns: repeat(2, 1fr); }
+  .five-col { grid-template-columns: repeat(2, 1fr); }
+  .ref-grid { grid-template-columns: 1fr; }
+  .two-col { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">Prompt<span>Forge</span> AI</div>
+    </div>
+    <div class="header-badge">Cinema Studio Prompt Builder</div>
+  </header>
+
+  <!-- Prompt Structure Flow -->
+  <div class="flow-row">
+    <span class="flow-item fi-1">Camera</span><span class="flow-arrow">→</span>
+    <span class="flow-item fi-2">Subject</span><span class="flow-arrow">→</span>
+    <span class="flow-item fi-3">Action</span><span class="flow-arrow">→</span>
+    <span class="flow-item fi-4">Environment</span><span class="flow-arrow">→</span>
+    <span class="flow-item fi-5">Lighting</span><span class="flow-arrow">→</span>
+    <span class="flow-item fi-6">Texture</span><span class="flow-arrow">→</span>
+    <span class="flow-item fi-7">Audio</span>
+  </div>
+
+  <!-- API Key -->
+  <div class="api-bar">
+    <div class="api-status" id="apiStatus"></div>
+    <label>🔑 GOOGLE AI STUDIO API KEY:</label>
+    <input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off">
+    <button class="btn-sm" onclick="saveApiKey()">Save</button>
+  </div>
+
+  <!-- Section 1: Main Reference Image Upload -->
+  <div class="section-label">01 — Main Reference Image</div>
+  <div class="main-upload" style="margin-bottom:10px;">
+    <div class="upload-zone" id="mainUploadZone" ondragover="handleDrag(event,this)" ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event,'main')">
+      <input type="file" accept="image/*" id="mainFileInput" onchange="handleFile(this,'main')">
+      <div class="upload-icon">🎬</div>
+      <div class="upload-title">Drop main reference image here</div>
+      <div class="upload-sub">Gemini Vision will auto-analyze and generate a base prompt</div>
+      <button class="upload-clear" id="mainClear" onclick="clearUpload('main',event)">✕</button>
+      <img id="mainPreview" class="upload-preview" style="display:none">
+    </div>
+  </div>
+  <div class="auto-prompt-result" id="autoPromptResult">
+    <span class="thinking"><span class="spinner"></span> Analyzing image with Gemini Vision...</span>
+  </div>
+
+  <!-- Section 2: Reference Slots -->
+  <div class="section-label" style="margin-top:20px;">02 — Reference Images</div>
+  <div class="ref-grid">
+    <div class="ref-slot">
+      <div class="ref-slot-label">A · Character Sheet</div>
+      <div class="upload-zone" id="refUploadZone0" ondragover="handleDrag(event,this)" ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event,'ref0')">
+        <input type="file" accept="image/*" id="ref0FileInput" onchange="handleFile(this,'ref0')">
+        <div class="upload-icon">👤</div>
+        <div class="upload-sub">Character reference</div>
+        <button class="upload-clear" id="ref0Clear" onclick="clearUpload('ref0',event)">✕</button>
+        <img id="ref0Preview" class="upload-preview" style="display:none">
+      </div>
+    </div>
+    <div class="ref-slot">
+      <div class="ref-slot-label">B · Background / Ambient</div>
+      <div class="upload-zone" id="refUploadZone1" ondragover="handleDrag(event,this)" ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event,'ref1')">
+        <input type="file" accept="image/*" id="ref1FileInput" onchange="handleFile(this,'ref1')">
+        <div class="upload-icon">🌄</div>
+        <div class="upload-sub">Environment reference</div>
+        <button class="upload-clear" id="ref1Clear" onclick="clearUpload('ref1',event)">✕</button>
+        <img id="ref1Preview" class="upload-preview" style="display:none">
+      </div>
+    </div>
+    <div class="ref-slot">
+      <div class="ref-slot-label">C · Props / Elements</div>
+      <div class="upload-zone" id="refUploadZone2" ondragover="handleDrag(event,this)" ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event,'ref2')">
+        <input type="file" accept="image/*" id="ref2FileInput" onchange="handleFile(this,'ref2')">
+        <div class="upload-icon">🎭</div>
+        <div class="upload-sub">Props reference</div>
+        <button class="upload-clear" id="ref2Clear" onclick="clearUpload('ref2',event)">✕</button>
+        <img id="ref2Preview" class="upload-preview" style="display:none">
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Camera Settings -->
+  <div class="section-label">03 — Camera Settings</div>
+  <div class="camera-grid">
+    <div class="field-group">
+      <div class="field-label">Camera Body</div>
+      <select id="sel_camera" onchange="buildPrompt()">
+        <option value="">— Select Camera —</option>
+        <optgroup label="Cinema Cameras">
+          <option>ARRI Alexa 35</option>
+          <option>ARRI Alexa Mini LF</option>
+          <option>RED Dragon 8K</option>
+          <option>RED MONSTRO 8K VV</option>
+          <option>Blackmagic URSA Mini Pro 12K</option>
+          <option>Sony VENICE 2</option>
+          <option>Panavision Millennium DXL2</option>
+        </optgroup>
+        <optgroup label="Mirrorless / DSLR">
+          <option>Sony A7 IV</option>
+          <option>Sony A7R V</option>
+          <option>Sony A1</option>
+          <option>Canon EOS R5</option>
+          <option>Canon EOS R3</option>
+          <option>Nikon Z9</option>
+          <option>Nikon Z8</option>
+          <option>Fujifilm GFX 100S</option>
+          <option>Hasselblad X2D 100C</option>
+          <option>Leica M11</option>
+          <option>Leica SL3</option>
+        </optgroup>
+        <optgroup label="Medium Format">
+          <option>Phase One XF IQ4</option>
+          <option>Mamiya 645</option>
+          <option>Pentax 645Z</option>
+        </optgroup>
+        <optgroup label="Film Cameras">
+          <option>Kodak Vision3 Film</option>
+          <option>Panavision Panaflex</option>
+          <option>Aaton XTR</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Lens</div>
+      <select id="sel_lens" onchange="buildPrompt()">
+        <option value="">— Select Lens —</option>
+        <optgroup label="Prime Lenses">
+          <option>14mm ultra-wide prime</option>
+          <option>24mm wide prime</option>
+          <option>28mm prime</option>
+          <option>35mm prime</option>
+          <option>50mm standard prime</option>
+          <option>85mm portrait prime</option>
+          <option>100mm macro</option>
+          <option>135mm telephoto prime</option>
+          <option>200mm telephoto</option>
+          <option>400mm super telephoto</option>
+        </optgroup>
+        <optgroup label="Zoom Lenses">
+          <option>16-35mm wide zoom</option>
+          <option>24-70mm standard zoom</option>
+          <option>70-200mm telephoto zoom</option>
+          <option>100-400mm super zoom</option>
+        </optgroup>
+        <optgroup label="Special Lenses">
+          <option>Fisheye 8mm</option>
+          <option>Tilt-shift 45mm</option>
+          <option>Anamorphic 40mm</option>
+          <option>Anamorphic 75mm</option>
+          <option>Vintage Helios 44-2 58mm</option>
+          <option>Zeiss Otus 55mm</option>
+          <option>Sigma Art 35mm f/1.4</option>
+        </optgroup>
+        <optgroup label="Cinema Glass">
+          <option>Cooke S4/i prime</option>
+          <option>ARRI Signature Prime</option>
+          <option>Zeiss Master Prime</option>
+          <option>Panavision Primo</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Camera Angle</div>
+      <select id="sel_angle" onchange="buildPrompt()">
+        <option value="">— Select Angle —</option>
+        <option>Eye level</option>
+        <option>Bird's eye view / top down</option>
+        <option>Worm's eye / low angle</option>
+        <option>Dutch angle / canted</option>
+        <option>High angle</option>
+        <option>Low angle looking up</option>
+        <option>Over-the-shoulder</option>
+        <option>Point of view (POV)</option>
+        <option>Drone aerial</option>
+        <option>Isometric view</option>
+        <option>Oblique angle</option>
+        <option>Canted 45°</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Shot Type</div>
+      <select id="sel_shot" onchange="buildPrompt()">
+        <option value="">— Select Shot —</option>
+        <option>Extreme close-up (ECU)</option>
+        <option>Close-up (CU)</option>
+        <option>Medium close-up (MCU)</option>
+        <option>Medium shot (MS)</option>
+        <option>Medium wide shot (MWS)</option>
+        <option>Wide shot (WS)</option>
+        <option>Extreme wide shot (EWS)</option>
+        <option>Full shot</option>
+        <option>Two-shot</option>
+        <option>Establishing shot</option>
+        <option>Over-the-shoulder shot</option>
+        <option>Insert shot</option>
+        <option>Cut-away shot</option>
+        <option>Tracking shot</option>
+        <option>Dolly shot</option>
+        <option>Steadicam shot</option>
+        <option>Handheld shot</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Aspect Ratio -->
+  <div class="field-label" style="margin-bottom:8px;">Aspect Ratio</div>
+  <div class="aspect-pills" id="aspectPills">
+    <div class="aspect-pill active" onclick="selectAspect(this,'16:9')">16:9</div>
+    <div class="aspect-pill" onclick="selectAspect(this,'1:1')">1:1</div>
+    <div class="aspect-pill" onclick="selectAspect(this,'4:3')">4:3</div>
+    <div class="aspect-pill" onclick="selectAspect(this,'3:2')">3:2</div>
+    <div class="aspect-pill" onclick="selectAspect(this,'2.35:1')">2.35:1</div>
+    <div class="aspect-pill" onclick="selectAspect(this,'2.39:1 Cinemascope')">Scope</div>
+    <div class="aspect-pill" onclick="selectAspect(this,'9:16 vertical')">9:16</div>
+    <div class="aspect-pill" onclick="selectAspect(this,'21:9 ultrawide')">21:9</div>
+  </div>
+
+  <!-- Section 4: Lighting & Art Style -->
+  <div class="section-label">04 — Lighting &amp; Art Style</div>
+  <div class="two-col">
+    <div class="field-group">
+      <div class="field-label">Lighting Type</div>
+      <select id="sel_lighting" onchange="buildPrompt()">
+        <option value="">— Select Lighting —</option>
+        <optgroup label="Natural Light">
+          <option>Golden hour soft sunlight</option>
+          <option>Blue hour twilight</option>
+          <option>Harsh midday sunlight</option>
+          <option>Overcast diffused light</option>
+          <option>Sunrise backlighting</option>
+          <option>Sunset rim lighting</option>
+          <option>Moonlight</option>
+          <option>Starlight</option>
+        </optgroup>
+        <optgroup label="Studio Lighting">
+          <option>Rembrandt lighting</option>
+          <option>Butterfly lighting</option>
+          <option>Split lighting</option>
+          <option>Broad lighting</option>
+          <option>Short lighting</option>
+          <option>Loop lighting</option>
+          <option>High-key studio lighting</option>
+          <option>Low-key dramatic lighting</option>
+          <option>Three-point lighting</option>
+        </optgroup>
+        <optgroup label="Cinematic Lighting">
+          <option>Chiaroscuro deep shadow</option>
+          <option>Noir single source</option>
+          <option>Volumetric god rays</option>
+          <option>Cinematic lens flare</option>
+          <option>Practical lighting</option>
+          <option>Available light</option>
+        </optgroup>
+        <optgroup label="Stylized Lighting">
+          <option>Neon city glow</option>
+          <option>Cyberpunk bioluminescent</option>
+          <option>Candlelight warm flicker</option>
+          <option>Firelight dramatic</option>
+          <option>Bioluminescent glow</option>
+          <option>Black light UV</option>
+          <option>Strobe / flash</option>
+          <option>Colored gel dramatic</option>
+          <option>Infrared</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Art Style</div>
+      <select id="sel_artstyle" onchange="buildPrompt()">
+        <option value="">— Select Art Style —</option>
+        <optgroup label="Photography">
+          <option>Photorealistic photography</option>
+          <option>Studio portrait photography</option>
+          <option>Documentary photography</option>
+          <option>Cinematic film photography</option>
+          <option>Fashion editorial photography</option>
+          <option>Fine art photography</option>
+        </optgroup>
+        <optgroup label="Digital Art">
+          <option>Unreal Engine 5 render</option>
+          <option>CGI hyperrealistic render</option>
+          <option>3D octane render</option>
+          <option>Volumetric 3D render</option>
+          <option>Digital matte painting</option>
+        </optgroup>
+        <optgroup label="Illustration">
+          <option>Studio Ghibli anime</option>
+          <option>Anime cel shading</option>
+          <option>Manga ink illustration</option>
+          <option>Pencil sketch</option>
+          <option>Charcoal drawing</option>
+          <option>Ink wash painting</option>
+          <option>Watercolor illustration</option>
+        </optgroup>
+        <optgroup label="Fine Art">
+          <option>Oil painting classical</option>
+          <option>Impressionist oil painting</option>
+          <option>Art Nouveau illustration</option>
+          <option>Art Deco graphic design</option>
+          <option>Baroque chiaroscuro</option>
+          <option>Renaissance portrait</option>
+        </optgroup>
+        <optgroup label="Stylized">
+          <option>Cyberpunk concept art</option>
+          <option>Steampunk illustration</option>
+          <option>Lo-fi aesthetic</option>
+          <option>Retro 80s synthwave</option>
+          <option>Vaporwave aesthetic</option>
+          <option>Pop art</option>
+          <option>Comic book style</option>
+          <option>Pixel art</option>
+          <option>Flat vector illustration</option>
+        </optgroup>
+      </select>
+    </div>
+  </div>
+
+  <!-- Section 5: Character Settings -->
+  <div class="section-label">05 — Character Settings</div>
+  <div class="five-col">
+    <div class="field-group">
+      <div class="field-label">Mood</div>
+      <select id="sel_mood" onchange="buildPrompt()">
+        <option value="">— Mood —</option>
+        <option>Happy / joyful</option>
+        <option>Confident / powerful</option>
+        <option>Sad / melancholic</option>
+        <option>Angry / intense</option>
+        <option>Fearful / anxious</option>
+        <option>Surprised / shocked</option>
+        <option>Calm / serene</option>
+        <option>Mysterious / enigmatic</option>
+        <option>Romantic / dreamy</option>
+        <option>Determined / focused</option>
+        <option>Playful / mischievous</option>
+        <option>Lonely / isolated</option>
+        <option>Heroic / epic</option>
+        <option>Vulnerable / fragile</option>
+        <option>Stoic / emotionless</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Pose</div>
+      <select id="sel_pose" onchange="buildPrompt()">
+        <option value="">— Pose —</option>
+        <option>Standing upright</option>
+        <option>Power stance wide legs</option>
+        <option>Sitting casually</option>
+        <option>Sitting on ground</option>
+        <option>Kneeling</option>
+        <option>Lying down</option>
+        <option>Running in motion</option>
+        <option>Walking forward</option>
+        <option>Jumping / leaping</option>
+        <option>Crouching low</option>
+        <option>Arms crossed</option>
+        <option>Arms outstretched</option>
+        <option>Hand on hip</option>
+        <option>Looking over shoulder</option>
+        <option>Action combat pose</option>
+        <option>Ballet / dance pose</option>
+        <option>Yoga pose</option>
+        <option>Reclining</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Eye Direction</div>
+      <select id="sel_eyes" onchange="buildPrompt()">
+        <option value="">— Eye Direction —</option>
+        <option>Direct camera contact</option>
+        <option>Looking left</option>
+        <option>Looking right</option>
+        <option>Looking up</option>
+        <option>Looking down</option>
+        <option>Looking into distance</option>
+        <option>Eyes closed</option>
+        <option>Downcast / averted</option>
+        <option>Side glance</option>
+        <option>Wide-eyed / alert</option>
+        <option>Half-closed / sensual</option>
+        <option>Looking at hands</option>
+        <option>Looking at horizon</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Activity</div>
+      <select id="sel_activity" onchange="buildPrompt()">
+        <option value="">— Activity —</option>
+        <option>Idle / resting</option>
+        <option>Walking</option>
+        <option>Running</option>
+        <option>Fighting / combat</option>
+        <option>Dancing</option>
+        <option>Reading</option>
+        <option>Working</option>
+        <option>Eating / drinking</option>
+        <option>Talking / speaking</option>
+        <option>Laughing</option>
+        <option>Crying</option>
+        <option>Thinking / contemplating</option>
+        <option>Playing instrument</option>
+        <option>Sports / training</option>
+        <option>Driving / riding</option>
+        <option>Swimming</option>
+        <option>Climbing</option>
+        <option>Cooking</option>
+        <option>Meditating</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Facial Expression</div>
+      <select id="sel_expression" onchange="buildPrompt()">
+        <option value="">— Expression —</option>
+        <option>Natural / neutral</option>
+        <option>Wide genuine smile</option>
+        <option>Slight smirk</option>
+        <option>Laughing openly</option>
+        <option>Crying / tearful</option>
+        <option>Frowning / angry</option>
+        <option>Surprised / open mouth</option>
+        <option>Disgusted / grimace</option>
+        <option>Scared / wide eyes</option>
+        <option>Suspicious / squinting</option>
+        <option>Seductive / lips parted</option>
+        <option>Determined / jaw set</option>
+        <option>Pensive / thoughtful</option>
+        <option>Biting lip</option>
+        <option>Blank / expressionless</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Section 6: Environment & Texture (bonus fields) -->
+  <div class="section-label">06 — Environment &amp; Texture</div>
+  <div class="three-col">
+    <div class="field-group">
+      <div class="field-label">Environment / Setting</div>
+      <select id="sel_environment" onchange="buildPrompt()">
+        <option value="">— Environment —</option>
+        <optgroup label="Urban">
+          <option>Modern city downtown</option>
+          <option>Rain-soaked neon city street</option>
+          <option>Rooftop with city skyline</option>
+          <option>Underground subway station</option>
+          <option>Industrial warehouse</option>
+          <option>Luxury penthouse interior</option>
+          <option>Coffee shop / cafe</option>
+        </optgroup>
+        <optgroup label="Nature">
+          <option>Ancient forest</option>
+          <option>Misty mountain peak</option>
+          <option>Tropical beach sunset</option>
+          <option>Desert dunes</option>
+          <option>Snowy tundra</option>
+          <option>Waterfall jungle</option>
+          <option>Flower field meadow</option>
+        </optgroup>
+        <optgroup label="Fantasy / Sci-fi">
+          <option>Space station interior</option>
+          <option>Alien planet landscape</option>
+          <option>Underwater ruins</option>
+          <option>Floating sky islands</option>
+          <option>Post-apocalyptic ruins</option>
+          <option>Cyberpunk megacity</option>
+          <option>Medieval castle interior</option>
+        </optgroup>
+        <optgroup label="Studio">
+          <option>Plain white backdrop</option>
+          <option>Plain black backdrop</option>
+          <option>Gradient seamless backdrop</option>
+          <option>Abstract studio</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Texture / Material Feel</div>
+      <select id="sel_texture" onchange="buildPrompt()">
+        <option value="">— Texture —</option>
+        <option>Smooth glossy</option>
+        <option>Matte soft</option>
+        <option>Rough weathered</option>
+        <option>Metallic reflective</option>
+        <option>Velvet fabric</option>
+        <option>Glass transparent</option>
+        <option>Stone ancient</option>
+        <option>Wood natural grain</option>
+        <option>Leather worn</option>
+        <option>Neon glowing</option>
+        <option>Wet / rain-soaked</option>
+        <option>Dusty / aged</option>
+        <option>Bokeh background blur</option>
+        <option>Film grain 35mm</option>
+        <option>8K hyperdetailed</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Color Grade / Tone</div>
+      <select id="sel_grade" onchange="buildPrompt()">
+        <option value="">— Color Grade —</option>
+        <option>Warm orange teal cinematic</option>
+        <option>Cool desaturated grey</option>
+        <option>Vintage film sepia</option>
+        <option>High contrast stark</option>
+        <option>Pastel soft muted</option>
+        <option>Vibrant supersaturated</option>
+        <option>Moody dark underexposed</option>
+        <option>Overexposed blown highlights</option>
+        <option>Neon cyberpunk colors</option>
+        <option>Black and white monochrome</option>
+        <option>Duotone two-color</option>
+        <option>Kodak Portra film emulation</option>
+        <option>Fuji Velvia slide film</option>
+        <option>VSCO A4 preset</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Section 7: Describe Your Vision -->
+  <div class="section-label">07 — Describe Your Vision</div>
+  <div class="describe-box">
+    <div class="describe-header">
+      <span class="describe-icon">✍️</span>
+      <div>
+        <div class="describe-title">What do you want to generate?</div>
+        <div class="describe-sub">Write freely in plain language — AI will merge this with your selections above</div>
+      </div>
+      <button class="btn-merge" onclick="mergeDescription()" id="mergeBtn">✦ Merge with AI</button>
+    </div>
+    <textarea id="descriptionInput" class="describe-textarea" placeholder="e.g. A lone samurai standing at the edge of a cliff during a storm, lightning behind him, his cloak blowing in the wind, looking into the distance with determination..." oninput="updateDescCount()"></textarea>
+    <div class="describe-footer">
+      <span id="descCount" class="desc-count">0 / 500</span>
+      <button class="desc-clear-btn" onclick="document.getElementById('descriptionInput').value='';updateDescCount()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Generated Prompt -->
+  <div class="section-label">08 — Generated Prompt</div>
+  <div class="prompt-box">
+    <div class="prompt-header">
+      <div class="prompt-header-title"><div class="prompt-live-dot"></div> Live Prompt</div>
+      <div class="prompt-char" id="charCount">0 / 1000</div>
+    </div>
+    <textarea class="prompt-textarea" id="promptOutput" oninput="updateCharCount()" placeholder="Your prompt will build here as you fill in the options above..."></textarea>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="action-row">
+    <button class="btn-action btn-enhance" onclick="enhanceWithAI()" id="enhanceBtn">
+      <span>✦</span> AI Enhance Prompt
+    </button>
+    <button class="btn-action btn-json" onclick="toggleJSON()">
+      <span>{ }</span> Export JSON
+    </button>
+    <button class="btn-action btn-copy" onclick="copyPrompt()">
+      <span>⎘</span> Copy Prompt
+    </button>
+    <button class="btn-action btn-copy" onclick="copyJSON()">
+      <span>↓</span> Copy JSON
+    </button>
+    <button class="btn-action btn-clear" onclick="clearAll()">
+      <span>✕</span> Clear All
+    </button>
+  </div>
+
+  <!-- Generate Image Section -->
+  <div class="section-label">09 — Generate Image with Gemini</div>
+  <div class="gen-image-box">
+    <div class="gen-image-header">
+      <div class="gen-image-info">
+        <div class="gen-image-title">🎨 Gemini Image Generation</div>
+        <div class="gen-image-sub">Uses <strong>gemini-2.0-flash-preview-image-generation</strong> · Free tier · Powered by your prompt above</div>
+      </div>
+      <div class="gen-image-controls">
+        <select id="genImageCount" style="width:auto;padding:8px 12px;font-size:13px;">
+          <option value="1">1 image</option>
+          <option value="2">2 images</option>
+          <option value="4" selected>4 images</option>
+        </select>
+        <button class="btn-generate" onclick="generateImages()" id="generateBtn">
+          <span id="generateBtnIcon">✦</span> Generate Image
+        </button>
+      </div>
+    </div>
+    <div class="gen-status" id="genStatus"></div>
+    <div class="gen-image-grid" id="genImageGrid"></div>
+  </div>
+
+  <!-- JSON Output -->
+  <div class="json-box" id="jsonBox">
+    <div class="json-header">
+      <span>{ } JSON OUTPUT</span>
+      <button class="btn-sm" onclick="copyJSON()" style="font-size:11px;padding:4px 10px;">Copy</button>
+    </div>
+    <div class="json-content" id="jsonContent"></div>
+  </div>
+
+</div>
+
+<!-- Notification -->
+<div class="notif" id="notif"></div>
+
+<script>
+let currentAspect = '16:9';
+let apiKey = '';
+let promptData = {};
+
+// Init
+window.onload = () => {
+  apiKey = localStorage.getItem('pfApiKey') || '';
+  if (apiKey) {
+    document.getElementById('apiKeyInput').value = apiKey;
+    document.getElementById('apiStatus').classList.add('ok');
+  }
+};
+
+function saveApiKey() {
+  apiKey = document.getElementById('apiKeyInput').value.trim();
+  localStorage.setItem('pfApiKey', apiKey);
+  const s = document.getElementById('apiStatus');
+  if (apiKey) { s.classList.add('ok'); showNotif('✓ API key saved'); }
+  else { s.classList.remove('ok'); }
+}
+
+function selectAspect(el, val) {
+  document.querySelectorAll('.aspect-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  currentAspect = val;
+  buildPrompt();
+}
+
+// ---- File Upload Handling ----
+function handleDrag(e, el) { e.preventDefault(); el.classList.add('dragover'); }
+function handleDrop(e, id) {
+  e.preventDefault();
+  const zone = e.currentTarget; zone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) processImageFile(file, id);
+}
+function handleFile(input, id) {
+  if (input.files[0]) processImageFile(input.files[0], id);
+}
+
+function processImageFile(file, id) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const data = e.target.result;
+    // Show preview immediately
+    const preview = document.getElementById(id + 'Preview');
+    const clear = document.getElementById(id + 'Clear');
+    if (preview && clear) {
+      preview.src = data; preview.style.display = 'block';
+      clear.style.display = 'flex';
+    }
+    if (id === 'main') {
+      // Compress image before sending to Gemini
+      compressImage(data, 800, 0.75, (compressed) => {
+        analyzeImageWithGemini(compressed);
+      });
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function compressImage(dataUrl, maxSize, quality, callback) {
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    let w = img.width, h = img.height;
+    if (w > maxSize || h > maxSize) {
+      if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+      else { w = Math.round(w * maxSize / h); h = maxSize; }
+    }
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    callback(canvas.toDataURL('image/jpeg', quality));
+  };
+  img.src = dataUrl;
+}
+
+function clearUpload(id, e) {
+  e.stopPropagation();
+  const preview = document.getElementById(id + 'Preview');
+  const clear = document.getElementById(id + 'Clear');
+  const input = document.getElementById(id + 'FileInput');
+  if (preview) { preview.src = ''; preview.style.display = 'none'; }
+  if (clear) { clear.style.display = 'none'; }
+  if (input) { input.value = ''; }
+  if (id === 'main') {
+    document.getElementById('autoPromptResult').classList.remove('visible');
+    document.getElementById('autoPromptResult').innerHTML = '';
+  }
+}
+
+// ---- Gemini Vision API ----
+async function analyzeImageWithGemini(dataUrl) {
+  const resultEl = document.getElementById('autoPromptResult');
+  resultEl.innerHTML = '<span class="thinking"><span class="spinner"></span> Analyzing image with Gemini Vision...</span>';
+  resultEl.classList.add('visible');
+
+  if (window.location.protocol === 'file:') {
+    resultEl.innerHTML = '⚠ <strong>Local file detected.</strong> Deploy to Vercel or use a local server. Browsers block API calls from file:// URLs.';
+    return;
+  }
+  if (!apiKey) {
+    resultEl.innerHTML = '⚠ Please save your Google AI Studio API key above.';
+    return;
+  }
+  if (!apiKey.startsWith('AIza')) {
+    resultEl.innerHTML = '⚠ Invalid API key. Google AI Studio keys start with "AIza". Get yours at <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--accent)">aistudio.google.com</a>';
+    return;
+  }
+
+  const base64 = dataUrl.split(',')[1];
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [
+            { inline_data: { mime_type: 'image/jpeg', data: base64 } },
+            { text: 'You are a professional AI image generation prompt engineer. Analyze this image and generate a vivid cinematic prompt under 300 characters. Use this structure: [Shot type] of [Subject], [Action/pose], [Environment], [Lighting], [Style]. Return ONLY the prompt, no explanation.' }
+          ]}],
+          generationConfig: { maxOutputTokens: 300, temperature: 0.4 }
+        })
+      }
+    );
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const msg = errData?.error?.message || res.statusText;
+      if (res.status === 400) resultEl.innerHTML = `⚠ Bad request (400): ${msg}`;
+      else if (res.status === 403) resultEl.innerHTML = `⚠ API key rejected (403). Enable Gemini API at <a href="https://aistudio.google.com" target="_blank" style="color:var(--accent)">aistudio.google.com</a>`;
+      else if (res.status === 429) resultEl.innerHTML = `⚠ Rate limit (429). Wait a moment and try again.`;
+      else resultEl.innerHTML = `⚠ Error ${res.status}: ${msg}`;
+      return;
+    }
+
+    const data = await res.json();
+    if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+      const text = data.candidates[0].content.parts[0].text.trim();
+      resultEl.innerHTML = '🎬 ' + text;
+      const curr = document.getElementById('promptOutput').value;
+      if (!curr) { document.getElementById('promptOutput').value = text; updateCharCount(); }
+    } else if (data.promptFeedback?.blockReason) {
+      resultEl.innerHTML = `⚠ Image blocked by safety filter: ${data.promptFeedback.blockReason}`;
+    } else {
+      resultEl.innerHTML = '⚠ Empty response from Gemini. Try a different image.';
+    }
+  } catch (err) {
+    if (err.message.includes('Failed to fetch') || err.message.includes('fetch')) {
+      resultEl.innerHTML = '⚠ <strong>Failed to fetch.</strong> Causes: (1) No internet, (2) File opened locally — deploy to Vercel, (3) Ad blocker blocking the request (try incognito mode).';
+    } else {
+      resultEl.innerHTML = `⚠ Error: ${err.message}`;
+    }
+  }
+}
+
+// ---- Build Prompt Live ----
+function buildPrompt() {
+  const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+
+  const camera = v('sel_camera');
+  const lens = v('sel_lens');
+  const angle = v('sel_angle');
+  const shot = v('sel_shot');
+  const lighting = v('sel_lighting');
+  const artstyle = v('sel_artstyle');
+  const mood = v('sel_mood');
+  const pose = v('sel_pose');
+  const eyes = v('sel_eyes');
+  const activity = v('sel_activity');
+  const expression = v('sel_expression');
+  const environment = v('sel_environment');
+  const texture = v('sel_texture');
+  const grade = v('sel_grade');
+
+  promptData = { camera, lens, angle, shot, aspect_ratio: currentAspect, lighting, art_style: artstyle, character_mood: mood, character_pose: pose, eye_direction: eyes, activity, facial_expression: expression, environment, texture, color_grade: grade };
+
+  const parts = [];
+
+  // Camera → Subject → Action → Environment → Lighting → Texture
+  let camPart = [shot, angle, camera && lens ? `shot on ${camera} ${lens}` : (camera || lens || '')].filter(Boolean).join(', ');
+  if (camPart) parts.push(camPart);
+
+  let subjectPart = [expression && `${expression} expression`, mood && `${mood} mood`, pose].filter(Boolean).join(', ');
+  if (subjectPart) parts.push(subjectPart);
+
+  if (activity) parts.push(activity);
+  if (environment) parts.push(`in ${environment}`);
+  if (lighting) parts.push(lighting);
+  if (texture) parts.push(texture);
+  if (grade) parts.push(grade);
+  if (artstyle) parts.push(artstyle);
+  if (eyes) parts.push(`character ${eyes}`);
+  if (currentAspect) parts.push(`aspect ratio ${currentAspect}`);
+
+  const desc = document.getElementById('descriptionInput') ? document.getElementById('descriptionInput').value.trim() : '';
+  const builtPrompt = parts.filter(Boolean).join(', ');
+  const prompt = desc && !builtPrompt ? desc : builtPrompt && desc ? builtPrompt + '. ' + desc : builtPrompt;
+  document.getElementById('promptOutput').value = prompt;
+  updateCharCount();
+  updateJSON();
+}
+
+function updateCharCount() {
+  const val = document.getElementById('promptOutput').value;
+  const count = val.length;
+  document.getElementById('charCount').textContent = `${count} / 1000`;
+  if (count > 900) document.getElementById('charCount').style.color = '#ff5a5a';
+  else if (count > 700) document.getElementById('charCount').style.color = '#ffb740';
+  else document.getElementById('charCount').style.color = '';
+}
+
+function updateJSON() {
+  const prompt = document.getElementById('promptOutput').value;
+  const obj = { ...promptData, full_prompt: prompt, prompt_structure: "Camera → Subject → Action → Environment → Lighting → Texture" };
+  const clean = {};
+  for (const [k, v] of Object.entries(obj)) { if (v) clean[k] = v; }
+  renderJSON(clean);
+}
+
+function renderJSON(obj) {
+  const lines = ['{\n'];
+  const entries = Object.entries(obj);
+  entries.forEach(([k, v], i) => {
+    lines.push(`  <span class="json-key">"${k}"</span>: <span class="json-val">"${v}"</span>${i < entries.length - 1 ? ',' : ''}\n`);
+  });
+  lines.push('}');
+  document.getElementById('jsonContent').innerHTML = lines.join('');
+}
+
+function toggleJSON() {
+  const box = document.getElementById('jsonBox');
+  box.classList.toggle('visible');
+  if (box.classList.contains('visible')) updateJSON();
+}
+
+// ---- AI Enhance ----
+async function enhanceWithAI() {
+  if (!apiKey) { showNotif('⚠ Please save your API key first'); return; }
+  const current = document.getElementById('promptOutput').value;
+  if (!current.trim()) { showNotif('⚠ Build your prompt first by selecting options'); return; }
+
+  const btn = document.getElementById('enhanceBtn');
+  btn.innerHTML = '<span class="spinner"></span> Enhancing...';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: `You are a world-class AI image generation prompt engineer. Take this base prompt and enhance it into a rich, vivid, professional image generation prompt under 1000 characters. Maintain the structure: Camera → Subject → Action → Environment → Lighting → Texture. Add specific cinematic details, emotional depth, visual richness. Return ONLY the enhanced prompt, no explanation.\n\nBase prompt: ${current}`
+          }]
+        }],
+        generationConfig: { maxOutputTokens: 400 }
+      })
+    });
+    const data = await res.json();
+    if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+      const enhanced = data.candidates[0].content.parts[0].text.trim().slice(0, 1000);
+      document.getElementById('promptOutput').value = enhanced;
+      updateCharCount();
+      updateJSON();
+      showNotif('✦ Prompt enhanced!');
+    } else if (data.error) {
+      showNotif(`⚠ ${data.error.message}`);
+    }
+  } catch (err) {
+    showNotif(`⚠ Error: ${err.message}`);
+  }
+
+  btn.innerHTML = '<span>✦</span> AI Enhance Prompt';
+  btn.disabled = false;
+}
+
+function copyPrompt() {
+  const text = document.getElementById('promptOutput').value;
+  if (!text) { showNotif('Nothing to copy'); return; }
+  navigator.clipboard.writeText(text).then(() => showNotif('✓ Prompt copied!')).catch(() => showNotif('Copy failed'));
+}
+
+function copyJSON() {
+  updateJSON();
+  const content = document.getElementById('jsonContent').innerText;
+  if (!content) { showNotif('Nothing to copy'); return; }
+  navigator.clipboard.writeText(content).then(() => showNotif('✓ JSON copied!')).catch(() => showNotif('Copy failed'));
+}
+
+function clearAll() {
+  document.querySelectorAll('select').forEach(s => s.value = '');
+  document.querySelectorAll('.aspect-pill').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.aspect-pill')[0].classList.add('active');
+  currentAspect = '16:9';
+  document.getElementById('promptOutput').value = '';
+  document.getElementById('jsonBox').classList.remove('visible');
+  updateCharCount();
+  showNotif('✓ Cleared');
+}
+
+function updateDescCount() {
+  const val = document.getElementById('descriptionInput').value;
+  const el = document.getElementById('descCount');
+  const count = val.length;
+  el.textContent = count + ' / 500';
+  if (count > 450) el.style.color = '#ff5a5a';
+  else if (count > 350) el.style.color = '#ffb740';
+  else el.style.color = '';
+  buildPrompt();
+}
+
+async function mergeDescription() {
+  if (!apiKey) { showNotif('⚠ Please save your API key first'); return; }
+  const desc = document.getElementById('descriptionInput').value.trim();
+  if (!desc) { showNotif('⚠ Please write a description first'); return; }
+
+  const btn = document.getElementById('mergeBtn');
+  btn.innerHTML = '<span class="spinner"></span> Merging...';
+  btn.disabled = true;
+
+  const selections = document.getElementById('promptOutput').value;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `You are a professional AI image generation prompt engineer. Merge the following user description and technical selections into one powerful, vivid image prompt under 1000 characters. Follow this structure: Camera/Shot → Subject → Action → Environment → Lighting → Texture. Return ONLY the final prompt, no explanation.
+
+User Description:
+${desc}
+
+Technical Selections:
+${selections || '(none selected yet)'}
+
+Output a single, rich, cinematic prompt:` }] }],
+          generationConfig: { maxOutputTokens: 400, temperature: 0.5 }
+        })
+      }
+    );
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      showNotif('⚠ Error ' + res.status + ': ' + (e?.error?.message || res.statusText));
+      return;
+    }
+    const data = await res.json();
+    if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+      const merged = data.candidates[0].content.parts[0].text.trim().slice(0, 1000);
+      document.getElementById('promptOutput').value = merged;
+      updateCharCount();
+      updateJSON();
+      showNotif('✦ Description merged into prompt!');
+    } else {
+      showNotif('⚠ Empty response from Gemini');
+    }
+  } catch (err) {
+    showNotif('⚠ ' + err.message);
+  }
+
+  btn.innerHTML = '✦ Merge with AI';
+  btn.disabled = false;
+}
+
+// ---- Generate Images with Gemini ----
+async function generateImages() {
+  if (window.location.protocol === 'file:') {
+    showNotif('⚠ Deploy to Vercel first — file:// blocks API calls');
+    return;
+  }
+  if (!apiKey) { showNotif('⚠ Please save your API key first'); return; }
+  if (!apiKey.startsWith('AIza')) { showNotif('⚠ Invalid API key format'); return; }
+
+  const prompt = document.getElementById('promptOutput').value.trim();
+  if (!prompt) { showNotif('⚠ Build or write a prompt first'); return; }
+
+  const count = parseInt(document.getElementById('genImageCount').value);
+  const btn = document.getElementById('generateBtn');
+  const grid = document.getElementById('genImageGrid');
+  const status = document.getElementById('genStatus');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Generating...';
+  status.className = 'gen-status active';
+  status.innerHTML = '<span class="thinking"><span class="spinner"></span> Sending prompt to Gemini Image Generation...</span>';
+
+  // Show loading placeholders
+  grid.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    grid.innerHTML += `<div class="gen-img-loading"><div class="gen-img-loading-inner"><div class="gen-spinner-lg"></div><span>Generating ${i+1} of ${count}...</span></div></div>`;
+  }
+
+  const results = [];
+  const errors = [];
+
+  // Generate images one by one (free tier doesn't support batch)
+  for (let i = 0; i < count; i++) {
+    status.innerHTML = `<span class="thinking"><span class="spinner"></span> Generating image ${i+1} of ${count}...</span>`;
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-preview-image-generation:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+          })
+        }
+      );
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        const msg = errData?.error?.message || res.statusText;
+        errors.push(`Image ${i+1}: ${msg}`);
+        results.push(null);
+        continue;
+      }
+
+      const data = await res.json();
+      let imageData = null;
+
+      if (data.candidates?.[0]?.content?.parts) {
+        for (const part of data.candidates[0].content.parts) {
+          if (part.inlineData?.mimeType?.startsWith('image/')) {
+            imageData = { data: part.inlineData.data, mime: part.inlineData.mimeType };
+            break;
+          }
+        }
+      }
+
+      if (imageData) {
+        results.push(imageData);
+      } else if (data.promptFeedback?.blockReason) {
+        errors.push(`Image ${i+1}: Blocked — ${data.promptFeedback.blockReason}`);
+        results.push(null);
+      } else {
+        errors.push(`Image ${i+1}: No image returned`);
+        results.push(null);
+      }
+    } catch (err) {
+      errors.push(`Image ${i+1}: ${err.message}`);
+      results.push(null);
+    }
+  }
+
+  // Render results
+  grid.innerHTML = '';
+  results.forEach((img, idx) => {
+    if (img) {
+      const src = `data:${img.mime};base64,${img.data}`;
+      grid.innerHTML += `
+        <div class="gen-img-card">
+          <img src="${src}" alt="Generated image ${idx+1}" loading="lazy">
+          <div class="gen-img-overlay">
+            <button class="gen-img-btn" onclick="downloadImage('${src}', ${idx+1})">⬇ Download</button>
+            <button class="gen-img-btn" onclick="useAsReference('${src}')">↩ Use as Ref</button>
+          </div>
+        </div>`;
+    } else {
+      grid.innerHTML += `<div class="gen-img-loading"><div class="gen-img-loading-inner"><span style="color:var(--red);font-size:20px">✕</span><span style="color:var(--red)">${errors[idx] || 'Failed'}</span></div></div>`;
+    }
+  });
+
+  const successCount = results.filter(Boolean).length;
+  if (successCount > 0) {
+    status.innerHTML = `✓ ${successCount} image${successCount > 1 ? 's' : ''} generated successfully${errors.length ? ' · ' + errors.length + ' failed' : ''}`;
+    status.style.color = 'var(--green)';
+  } else {
+    status.innerHTML = '⚠ All generations failed. Check your API key has Gemini image generation enabled.';
+    status.style.color = 'var(--red)';
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<span>✦</span> Generate Image';
+}
+
+function downloadImage(src, idx) {
+  const a = document.createElement('a');
+  a.href = src;
+  a.download = `promptforge-gen-${idx}.jpg`;
+  a.click();
+}
+
+function useAsReference(src) {
+  const preview = document.getElementById('mainPreview');
+  const clear = document.getElementById('mainClear');
+  if (preview && clear) {
+    preview.src = src;
+    preview.style.display = 'block';
+    clear.style.display = 'flex';
+    showNotif('✔ Set as main reference image');
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function showNotif(msg) {
+  const n = document.getElementById('notif');
+  n.textContent = msg; n.classList.add('show');
+  setTimeout(() => n.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
